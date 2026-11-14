@@ -6,9 +6,6 @@ import static kr.ac.siheung.tourpass.dao.Sql.*;
 
 public final class PlaceFeedbackDao {
     private PlaceFeedbackDao() {}
-    public static boolean available(Connection c,String place) throws SQLException {
-        return one(c,OntologyDao.SELECTABLE_PLACES+" AND p.id=?",place)!=null;
-    }
     public static Map<String,Object> find(Connection c,String user,String place) throws SQLException {
         return one(c,"SELECT place_id,rating,comment,updated_at FROM place_feedback WHERE visitor_id=? AND place_id=?",user,place);
     }

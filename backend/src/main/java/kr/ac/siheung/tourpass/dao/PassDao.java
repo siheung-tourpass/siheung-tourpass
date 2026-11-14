@@ -26,12 +26,6 @@ public final class PassDao {
     public static Map<String,Object> owned(Connection c, Object id, Object user) throws SQLException {
         return one(c,"SELECT id FROM issued_pass WHERE id=? AND owner_id=?",id,user);
     }
-    public static Map<String,Object> lockProduct(Connection c, Object productId) throws SQLException {
-        return one(c,"SELECT * FROM product WHERE id=? FOR UPDATE",productId);
-    }
-    public static List<Map<String,Object>> issuableBenefits(Connection c, Object productId) throws SQLException {
-        return rows(c,CatalogDao.BENEFITS+" WHERE b.product_id=? AND b.active=TRUE AND m.active=TRUE AND (m.place_id IS NULL OR (p.active=TRUE AND (p.material_kind='REAL' OR p.review_status='APPROVED'))) AND r.active=TRUE ORDER BY b.id FOR UPDATE OF b,m",productId);
-    }
     public static Map<String,Object> overlappingPass(Connection c, Object user, java.time.Instant startsAt, java.time.Instant expiresAt) throws SQLException {
         return one(c,"SELECT id FROM issued_pass WHERE owner_id=? AND cancelled_at IS NULL AND starts_at<? AND expires_at>? LIMIT 1",user,expiresAt,startsAt);
     }

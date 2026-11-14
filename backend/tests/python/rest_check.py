@@ -26,6 +26,16 @@ public.request('OPTIONS', '/products/1', expected=204)
 assert set(public.headers['Allow'].replace(' ', '').split(',')) == {'GET', 'HEAD', 'OPTIONS'}
 public.request('PUT', '/products/1', {}, expected=405)
 assert set(public.headers['Allow'].replace(' ', '').split(',')) == {'GET', 'HEAD', 'OPTIONS'}
+public.request('TRACE', '/products/1', expected=405, code='METHOD_NOT_ALLOWED', csrf=False)
+assert set(public.headers['Allow'].replace(' ', '').split(',')) == {'GET', 'HEAD', 'OPTIONS'}
+public.request('TRACE', '/me/journeys', expected=401, csrf=False)
+visitor.request('TRACE', '/me/journeys', expected=405, code='METHOD_NOT_ALLOWED', csrf=False)
+assert set(visitor.headers['Allow'].replace(' ', '').split(',')) == {'GET', 'HEAD', 'POST', 'OPTIONS'}
+public.request('PROPFIND', '/products/1', expected=501, code='METHOD_NOT_IMPLEMENTED', csrf=False)
+for path in ('/?page=1&page=2', '/products?page=1&page=2', '/products/1?regionId=1&regionId=2'):
+    public.request('GET', path, expected=400, code='INVALID_INPUT')
+public.request('HEAD', '/products/1?regionId=1&regionId=2', expected=400)
+public.request('GET', '/recommendations?themeId=1&themeId=2')
 # A browser's form-login cookie alone cannot authenticate API requests.
 visitor.web_login()
 http = visitor.http
@@ -45,7 +55,15 @@ assert location == journey['_links']['self']['href']
 assert visitor.headers.get('Set-Cookie') is None
 journey = follow(Client('visitor'), journey['_links']['self'])
 for place in ('1','2','3'):
-    journey = follow(visitor, journey['_links']['add-place'], {'placeId':place})
+    journey = follow(visitor, journey['_links']['add-place'], {'placeId':place}, 201)
+    card_link = journey['places'][-1]['_links']['self']
+    assert visitor.headers['Location'] == card_link['href']
+    card = follow(visitor, card_link)
+    assert card['placeId'] == place and card['_links']['self'] == card_link
+    assert card['_links']['journey'] == journey['_links']['self']
+follow(Client('visitor2'), card_link, expected=404)
+follow(visitor, journey['_links']['add-place'], {'placeId':'3'})
+assert visitor.headers.get('Location') is None
 item = journey['places'][-1]
 move = item['_links']['move']
 assert move['method'] == 'POST'

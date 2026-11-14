@@ -1,13 +1,15 @@
 package kr.ac.siheung.tourpass.filter;
+import kr.ac.siheung.tourpass.service.Problem;
+import kr.ac.siheung.tourpass.service.AuthService;
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
 import java.io.*;
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import org.springframework.web.bind.annotation.RequestMethod;
 import kr.ac.siheung.tourpass.controller.ApiHandler;
 import kr.ac.siheung.tourpass.controller.WebHandler;
-import kr.ac.siheung.tourpass.service.*;
 public final class SecurityFilter implements Filter {
     /** OpenStreetMap tiles for the trip builder map; `data:` is Leaflet's blank image for removed tiles. Scripts and styles stay same-origin. */
     static final String MAP_TILES="https://tile.openstreetmap.org";
@@ -23,11 +25,11 @@ public final class SecurityFilter implements Filter {
         return null;
     }
     public void doFilter(ServletRequest req,ServletResponse res,FilterChain chain) throws IOException,ServletException {
-        var r=(HttpServletRequest)req;var out=(HttpServletResponse)res;r.setCharacterEncoding("UTF-8");out.setCharacterEncoding("UTF-8");out.setHeader("X-Content-Type-Options","nosniff");out.setHeader("Referrer-Policy","no-referrer");out.setHeader("Cache-Control","no-store");out.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: "+MAP_TILES+"; frame-ancestors 'none'; base-uri 'none'");
-        // Scalar injects styles and embeds icons; only this page gets the exception.
-        if(r.getServletPath().equals("/assets/api-docs/index.html"))out.setHeader("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
+        var r=(HttpServletRequest)req;var out=(HttpServletResponse)res;r.setCharacterEncoding("UTF-8");out.setCharacterEncoding("UTF-8");out.setHeader("X-Content-Type-Options","nosniff");out.setHeader("Referrer-Policy","no-referrer");out.setHeader("Cache-Control","no-store");out.setHeader("Content-Security-Policy","default-src 'self'; img-src 'self' data: "+MAP_TILES+"; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self' https://kauth.kakao.com https://accounts.kakao.com");
         try{
-            if(!r.getServletPath().startsWith("/assets/")&&!r.getServletPath().startsWith("/webjars/")&&!isApiPath(r.getServletPath())){
+            if(isApiPath(r.getServletPath())){
+                Problem.require(RequestMethod.resolve(r.getMethod())!=null,501,"METHOD_NOT_IMPLEMENTED");
+            }else if(!r.getMethod().equals("TRACE")&&!r.getServletPath().startsWith("/assets/")&&!r.getServletPath().startsWith("/webjars/")&&!r.getServletPath().equals("/api-docs/scalar.js")&&!r.getServletPath().startsWith("/v3/api-docs")){
                 var session=r.getSession();if(session.getAttribute("csrf")==null)session.setAttribute("csrf",AuthService.token());
             }
             chain.doFilter(req,res);
@@ -39,8 +41,8 @@ public final class SecurityFilter implements Filter {
         String id=(String)session.getAttribute("userId");String role=requiredRole(r.getServletPath());
         var user=new AuthService().current(c,id,role);r.setAttribute("user",user);
         if(!Set.of("GET","HEAD","OPTIONS").contains(r.getMethod())){
-            String supplied=r.getParameter("csrf");String expected=(String)session.getAttribute("csrf");
-            Problem.require(supplied!=null&&MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),supplied.getBytes(StandardCharsets.UTF_8)),403,"CSRF_INVALID");
+            String[] supplied=r.getParameterValues("csrf");String expected=(String)session.getAttribute("csrf");
+            Problem.require(expected!=null&&supplied!=null&&supplied.length==1&&MessageDigest.isEqual(expected.getBytes(StandardCharsets.UTF_8),supplied[0].getBytes(StandardCharsets.UTF_8)),403,"CSRF_INVALID");
         }
         return user;
     }
@@ -60,7 +62,7 @@ public final class SecurityFilter implements Filter {
         String role=requiredRole(r.getServletPath());
         user=new AuthService().current(c,user==null?null:(String)user.get("id"),role);
         // Browsers may cache Basic credentials; cross-origin forms cannot set this header.
-        if(!Set.of("GET","HEAD","OPTIONS").contains(r.getMethod()))
+        if(Set.of("POST","PUT","PATCH","DELETE").contains(r.getMethod()))
             Problem.require("api".equals(r.getHeader("X-CSRF-Token")),403,"CSRF_INVALID");
         r.setAttribute("user",user);return user;
     }

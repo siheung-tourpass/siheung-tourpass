@@ -1,10 +1,11 @@
 package kr.ac.siheung.tourpass.service;
+import kr.ac.siheung.tourpass.dao.AuthDao;
+import kr.ac.siheung.tourpass.dao.CatalogDao;
+import kr.ac.siheung.tourpass.dao.JourneyDao;
+import kr.ac.siheung.tourpass.dao.PassDao;
 import java.sql.*;
 import java.time.*;
 import java.util.*;
-import kr.ac.siheung.tourpass.dao.AuthDao;
-import kr.ac.siheung.tourpass.dao.JourneyDao;
-import kr.ac.siheung.tourpass.dao.PassDao;
 import static kr.ac.siheung.tourpass.service.Problem.require;
 public final class PassService {
     public static String status(Map<String,Object> p,Instant now){if(p.get("cancelledAt")!=null)return "CANCELLED";if(now.isBefore(Instant.parse((String)p.get("startsAt"))))return "NOT_STARTED";if(!now.isBefore(Instant.parse((String)p.get("expiresAt"))))return "EXPIRED";return "ACTIVE";}
@@ -35,18 +36,18 @@ public final class PassService {
     /** Demo purchase at the product price: from a trip dated after today the pass starts at that date's KST midnight and is linked to the trip. */
     public Map<String,Object> issue(Connection c,String user,String productId,String journeyId) throws SQLException {
         AuthDao.lockCurrentUser(c,user);
-        var p=PassDao.lockProduct(c,productId);require(p!=null,404,"NOT_FOUND");require(Boolean.TRUE.equals(p.get("active")),409,"PRODUCT_INACTIVE");
+        var p=CatalogDao.lockProduct(c,productId);require(p!=null,404,"NOT_FOUND");require(Boolean.TRUE.equals(p.get("active")),409,"PRODUCT_INACTIVE");
         require(CatalogService.onSale(p),409,"PRODUCT_INACTIVE");
-        var bs=PassDao.issuableBenefits(c,productId);require(!bs.isEmpty(),409,"NO_ISSUABLE_BENEFITS");
+        var bs=CatalogDao.issuableBenefits(c,productId);require(!bs.isEmpty(),409,"NO_ISSUABLE_BENEFITS");
         Instant now=Instant.now().truncatedTo(java.time.temporal.ChronoUnit.MICROS);
         Map<String,Object> journey=null;
-        if(journeyId!=null){journey=JourneyDao.findOwned(c,true,journeyId,user);require(journey!=null,404,"NOT_FOUND");}
+        if (journeyId != null) { journey = JourneyDao.findOwned(c, true, journeyId, user); require(journey != null, 404, "NOT_FOUND"); }
         Instant start=start(journey,now),end=start.plus(Duration.ofHours(24));
         require(PassDao.overlappingPass(c,user,start,end)==null,409,"ACTIVE_PASS_EXISTS");
         String id=null;for(int retry=0;retry<3&&id==null;retry++){id=PassDao.create(c,user,productId,AuthService.token(),p.get("name"),p.get("priceWon"),start,end);}
         require(id!=null,503,"RETRY_LATER");
         PassDao.snapshotBenefits(c,id,bs);
-        if(journey!=null){JourneyDao.disconnectPass(c,now,journeyId);JourneyDao.connectPass(c,journeyId,id,now);JourneyDao.save(c,journeyId,Map.of("issuedPassId",id));}
+        if (journey != null) { JourneyDao.disconnectPass(c, now, journeyId); JourneyDao.connectPass(c, journeyId, id, now); JourneyDao.save(c, journeyId, Map.of("issuedPassId", id)); }
         return detail(c,user,id,false);
     }
     /** A trip dated after today starts at that date's KST midnight; anything else starts now. */

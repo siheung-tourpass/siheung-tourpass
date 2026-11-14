@@ -9,7 +9,7 @@ services:
       POSTGRES_PASSWORD: tourpass_local
       POSTGRES_INITDB_ARGS: --encoding=UTF8
     volumes:
-      - db-data:/var/lib/postgresql/data
+      - db-data-pg18:/var/lib/postgresql
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U tourpass -d siheung_tourpass"]
       interval: 3s
@@ -34,4 +34,4 @@ services:
       - "127.0.0.1:${TOURPASS_PORT:-8080}:8080"
 
 volumes:
-  db-data:
+  db-data-pg18:

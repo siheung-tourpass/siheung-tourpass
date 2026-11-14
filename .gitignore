@@ -18,7 +18,6 @@ __pycache__/
 .env
 .env.*
 !.env.example
-/backend/bruno/environments/*.local.bru
 
 # Local tools and verification
 /.hallmark/

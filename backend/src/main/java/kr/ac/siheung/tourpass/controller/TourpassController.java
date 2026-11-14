@@ -1,4 +1,5 @@
 package kr.ac.siheung.tourpass.controller;
+import kr.ac.siheung.tourpass.service.Problem;
 
 import java.io.IOException;
 import jakarta.servlet.ServletException;
@@ -8,7 +9,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import kr.ac.siheung.tourpass.service.Problem;
 
 @Controller
 public class TourpassController {
@@ -229,12 +229,12 @@ public class TourpassController {
         web.handle(request, response, web::relations);
     }
 
-    @RequestMapping({"/docs", "/api-docs"})
+    @RequestMapping("/docs")
     public void apiDocs(HttpServletRequest request, HttpServletResponse response) throws IOException {
-        response.sendRedirect(request.getContextPath() + "/assets/api-docs/index.html");
+        response.sendRedirect(request.getContextPath() + "/api-docs");
     }
 
-    @RequestMapping({"/assets", "/{path:^(?!assets$|webjars$).*}/**"})
+    @RequestMapping({"/assets", "/{path:^(?!assets$|webjars$|api$).*}/**", "/api", "/api/{sub:^(?!v1$).*}/**"})
     public void missing(HttpServletRequest request, HttpServletResponse response) throws IOException, ServletException {
         web.missing(request, response);
     }

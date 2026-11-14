@@ -1,11 +1,11 @@
 package kr.ac.siheung.tourpass.service;
+import kr.ac.siheung.tourpass.dao.OntologyDao;
+import kr.ac.siheung.tourpass.dao.RecommendationDao;
 import java.sql.*;
 import java.util.*;
 import java.time.Instant;
 import java.math.BigDecimal;
 import java.math.RoundingMode;
-import kr.ac.siheung.tourpass.dao.RecommendationDao;
-import kr.ac.siheung.tourpass.dao.OntologyDao;
 public final class RecommendationService {
     private record Feedback(String placeId,int rating,Set<String> themes,Set<String> reasons){}
     private record Ranked(Map<String,Object> result,int base,int sum,int count,long id){}
@@ -54,8 +54,8 @@ public final class RecommendationService {
     }
     private static Map<String,List<Map<String,Object>>> passAvailability(Connection c,String user) throws SQLException {
         var byPlace=new HashMap<String,List<Map<String,Object>>>();
+        Instant now=Instant.now();
         for(var benefit:RecommendationDao.ownedBenefits(c,user)){
-            Instant now=Instant.now();
             String reason=PassService.availability(benefit,benefit,now);
             byPlace.computeIfAbsent((String)benefit.get("placeId"),key->new ArrayList<>()).add(Map.of(
                 "passId",benefit.get("passId"),"issuedBenefitId",benefit.get("id"),"usable",reason.equals("AVAILABLE"),"reason",reason,"checkedAt",now.toString()));

@@ -18,10 +18,11 @@ other.request('PATCH',p,{'name':'타인 변경'},expected=404)
 other.request('POST',p+'/places',{'placeId':'1'},expected=404)
 v2=Client('visitor')
 with concurrent.futures.ThreadPoolExecutor(2) as pool:
-    list(pool.map(lambda c:c.request('POST',p+'/places',{'placeId':'1'}),[v,v2]))
+    results=list(pool.map(lambda c:c.request('POST',p+'/places',{'placeId':'1'},expected=(200,201)),[v,v2]))
+assert sorted(status for status,_ in results)==[200,201]
 j=v.request('GET',p)[1];assert len(j['places'])==1
 first=j['places'][0];a=first['id']
-j=v.request('POST',p+'/places',{'placeId':'2'})[1];b=j['places'][1]['id']
+j=v.request('POST',p+'/places',{'placeId':'2'},expected=201)[1];b=j['places'][1]['id']
 v.request('POST',p+'/places/'+b+'/move',{'direction':'UP'})
 assert [x['id'] for x in v.request('GET',p)[1]['places']]==[b,a]
 v.request('POST',p+'/places/'+a+'/move',{'direction':'UP'})
@@ -109,7 +110,7 @@ assert history[0]['disconnectedAt'] is None and history[1]['disconnectedAt']==hi
 v.request('GET',op,expected=404)
 # A trip with a linked pass cannot be reopened or deleted.
 other.request('DELETE',op,expected=409)
-other.request('POST',op+'/places',{'placeId':'2'})
+other.request('POST',op+'/places',{'placeId':'2'},expected=201)
 other.request('PATCH',op,{'status':'CONFIRMED'})
 other.request('PATCH',op,{'status':'PLANNING'},expected=409)
 # Refunding an unused, unexpired pass cancels it, frees the trip and keeps the link history.
@@ -138,7 +139,7 @@ admin.request('PUT','/admin/passes/'+w['id']+'/cancellation',{'reason':'환불 �
 draft=v.request('POST','/me/journeys',{'name':'스냅샷 수정 검사'},expected=201)[1]
 draft_path='/me/journeys/'+draft['id']
 v.request('PATCH',draft_path,{'status':'CONFIRMED'},expected=400)
-v.request('POST',draft_path+'/places',{'placeId':'2'})
+v.request('POST',draft_path+'/places',{'placeId':'2'},expected=201)
 saved=v.request('GET',draft_path)[1]['places'][0]
 v.request('PUT',draft_path+'/places/'+saved['id']+'/record',{'visitedOn':'2026-10-01','note':'보존할 기록','rating':3})
 admin.request('PATCH','/admin/ontology/places/2',{'active':False})
