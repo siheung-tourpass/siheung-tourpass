@@ -1,0 +1,126 @@
+<%@ page pageEncoding="UTF-8" %>
+<c:choose>
+<c:when test="${view eq 'oido-signs'}">
+  <div class="oido-shell">
+    <header class="oido-print-controls">
+      <h1>오이도 갯벌 탐험 현장 표지</h1>
+      <p>현장에서 접속할 HTTPS 주소로 이 페이지를 열고, 배경 그래픽을 켜서 컬러로 인쇄하세요.</p>
+      <button type="button" data-oido-print>현장 표지 인쇄</button>
+    </header>
+    <c:forEach var="sign" items="${data}" varStatus="step">
+      <section class="panel oido-sign">
+        <p class="oido-kicker">오이도 갯벌 탐험 · ${step.count} / 3</p>
+        <h2>${sign.stop.name}</h2>
+        <p>휴대폰 카메라로 QR을 찍어 미션을 여세요.</p>
+        <a class="oido-code" href="${fn:escapeXml(sign.url)}">
+          <svg viewBox="0 0 ${sign.qr.size} ${sign.qr.size}" role="img" aria-label="${sign.stop.name} 미션 QR"><rect width="100%" height="100%" fill="white"/><path d="${sign.qr.path}"/></svg>
+        </a>
+        <c:if test="${sign.stop.id eq 'tree'}">
+          <p>미션에서 카메라로 보기를 누른 다음 아래 표식의 두 원을 함께 비추세요.</p>
+          <div class="oido-marker" role="img" aria-label="왼쪽 분홍 원과 오른쪽 청록 원으로 이루어진 카메라 인식 표식"><span></span><span></span></div>
+        </c:if>
+      </section>
+    </c:forEach>
+  </div>
+</c:when>
+<c:otherwise>
+  <div class="oido-shell" data-oido data-mission="${data.id}">
+    <header class="oido-hero">
+      <c:choose>
+      <c:when test="${empty data}">
+        <p class="oido-kicker">시흥 투어패스</p>
+        <h1>오이도 갯벌 탐험</h1>
+        <p>세 곳을 걸으며 바다가 달라지는 모습을 발견하고 스탬프를 모아보세요.</p>
+      </c:when>
+      <c:otherwise>
+        <p class="oido-kicker">오이도 갯벌 탐험 · ${oidoStep} / 3</p>
+        <h1>${data.name}</h1>
+        <p>${data.task}</p>
+      </c:otherwise>
+      </c:choose>
+    </header>
+    <noscript><p class="panel">미션과 스탬프를 이용하려면 브라우저에서 JavaScript를 켜 주세요.</p></noscript>
+    <c:if test="${not empty data}">
+      <section class="panel oido-mission" data-oido-mission hidden aria-labelledby="oido-mission-title">
+        <h2 id="oido-mission-title">${data.task}</h2>
+        <c:choose>
+        <c:when test="${data.id eq 'mudflat'}">
+          <p>제방에서 바다를 바라보고 지금 갯벌이 얼마나 보이는지 골라보세요.</p>
+        </c:when>
+        <c:when test="${data.id eq 'tree'}">
+          <p>밀물과 썰물을 번갈아 보며 바닷물이 어디까지 오는지 살펴보세요.</p>
+          <div class="oido-mode" role="group" aria-label="보기 방식">
+            <button type="button" class="secondary" data-mode="camera" aria-pressed="false" aria-controls="oido-camera">카메라로 보기 (AR)</button>
+            <button type="button" class="secondary" data-mode="picture" aria-pressed="true" aria-controls="oido-picture">그림으로 보기</button>
+          </div>
+          <div id="oido-camera" class="oido-camera" hidden>
+            <video playsinline muted aria-hidden="true"></video>
+            <canvas aria-hidden="true"></canvas>
+          </div>
+          <canvas id="oido-picture" class="oido-picture" width="640" height="320" aria-hidden="true"></canvas>
+          <p data-camera-status role="status"></p>
+          <div class="oido-mode" role="group" aria-label="물때 비교">
+            <button type="button" class="secondary" data-tide="high" aria-pressed="true">밀물</button>
+            <button type="button" class="secondary" data-tide="low" aria-pressed="false">썰물</button>
+          </div>
+          <p data-tide-caption aria-live="polite">밀물 · 바닷물이 들어와 갯벌을 덮어요.</p>
+        </c:when>
+        <c:otherwise>
+          <p>등대를 바라보고 빛이 나오는 부분을 그림에서 골라보세요.</p>
+        </c:otherwise>
+        </c:choose>
+        <fieldset class="oido-answers">
+          <legend>${data.id eq 'mudflat' ? '지금 갯벌이 보이나요?' : data.id eq 'tree' ? '갯벌이 넓게 드러나는 때는?' : '등대의 어느 부분에서 빛이 나올까요?'}</legend>
+          <c:choose>
+          <c:when test="${data.id eq 'mudflat'}">
+            <button type="button" class="secondary" data-answer="correct">넓게 보여요</button>
+            <button type="button" class="secondary" data-answer="correct">조금 보여요</button>
+            <button type="button" class="secondary" data-answer="correct">물에 잠겨 있어요</button>
+          </c:when>
+          <c:when test="${data.id eq 'tree'}">
+            <button type="button" class="secondary" data-answer="retry">밀물</button>
+            <button type="button" class="secondary" data-answer="correct">썰물</button>
+          </c:when>
+          <c:otherwise>
+            <div class="oido-lighthouse">
+              <button type="button" class="secondary" data-answer="correct">꼭대기</button>
+              <button type="button" class="secondary" data-answer="retry">몸통</button>
+              <button type="button" class="secondary" data-answer="retry">바닥</button>
+            </div>
+          </c:otherwise>
+          </c:choose>
+        </fieldset>
+        <p data-answer-status role="status"></p>
+      </section>
+      <section class="panel oido-earned" data-oido-earned hidden tabindex="-1">
+        <h2>${data.stamp} 스탬프를 받았어요</h2>
+        <c:if test="${not empty oidoNext}">
+          <p>해안 산책길을 따라 ${oidoNext.name}으로 가서 다음 QR을 찾아보세요.</p>
+        </c:if>
+        <c:if test="${empty oidoNext}">
+          <p>남은 스탬프가 있다면 코스에서 확인해 보세요.</p>
+        </c:if>
+        <c:if test="${data.id eq 'tree'}">
+          <button type="button" class="secondary" data-oido-replay>밀물·썰물 다시 보기</button>
+        </c:if>
+      </section>
+    </c:if>
+    <section class="panel oido-progress" aria-labelledby="oido-progress-title">
+      <h2 id="oido-progress-title">내 탐험 스탬프</h2>
+      <p class="oido-counter" data-oido-count aria-live="polite"></p>
+      <ol>
+        <c:forEach var="stop" items="${oidoStops}">
+          <li data-stop="${stop.id}"><div><strong>${stop.name}</strong><span>${stop.task}</span></div><span class="oido-stamp" data-stamp="${stop.stamp}">${stop.stamp}</span></li>
+        </c:forEach>
+      </ol>
+      <p data-storage-status role="status"></p>
+      <p data-oido-guide>각 장소의 현장 QR을 스캔해 미션을 열 수 있어요. 스탬프는 이 브라우저에 저장돼요.</p>
+      <div data-oido-finish hidden>
+        <h3>오이도 갯벌 탐험 완주!</h3>
+        <a class="button" href="${root}/merchants">투어패스 혜택 보기</a>
+      </div>
+    </section>
+    <c:if test="${empty data}"><a class="oido-sign-link" href="${root}/explore/oido/signs">현장 QR 표지 보기</a></c:if>
+  </div>
+</c:otherwise>
+</c:choose>

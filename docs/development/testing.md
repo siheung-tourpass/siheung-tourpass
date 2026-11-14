@@ -9,6 +9,7 @@ JavaScript 검사에는 [Node.js 24.24.0](../../mise.toml)을 사용한다. 브�
 | Scalar 공개 조회·Basic 인증·여행 생성 | `node backend/tests/browser/scalar_browser_check.cjs http://localhost:8080/siheung-tourpass` |
 | 카드 탐색·선택·저장 | `node backend/tests/browser/cards_browser_check.cjs http://localhost:8080/siheung-tourpass` |
 | 빈 검색·구매 없이 확정·오류 복구 | `node backend/tests/browser/ux_flow_check.cjs http://localhost:8080/siheung-tourpass` |
+| 오이도 QR 진입·스탬프·AR 표식 및 권한 거부 | `node backend/tests/browser/oido_browser_check.cjs http://localhost:8080/siheung-tourpass` |
 | 여행 사진 업로드·교체·삭제·소유권 | `node backend/tests/browser/journey_photos_check.cjs http://localhost:8080/siheung-tourpass` |
 | 핵심 흐름·단계별 캡처(실제 자료 적재 DB) | `node backend/tests/browser/user_flows_check.cjs http://localhost:8080/siheung-tourpass .runtime/user-flows-mobile mobile` / `node backend/tests/browser/user_flows_check.cjs http://localhost:8080/siheung-tourpass .runtime/user-flows-desktop desktop` |
 | 관리자·포토카드 출력 | `node backend/tests/browser/admin_browser_check.cjs http://localhost:8080/siheung-tourpass` |

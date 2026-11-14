@@ -39,6 +39,11 @@ public class TourpassController {
         web.handle(request, response, web::home);
     }
 
+    @RequestMapping({"/explore/oido", "/explore/oido/signs"})
+    public void oido(HttpServletRequest request, HttpServletResponse response) throws IOException, ServletException {
+        web.handle(request, response, web::oido);
+    }
+
     @RequestMapping({"/profile"})
     public void profile(HttpServletRequest request, HttpServletResponse response) throws IOException, ServletException {
         web.handle(request, response, web::profile);

@@ -478,6 +478,35 @@ public final class WebHandler {
         }
         return redirect("/journeys/detail?id="+journey+"#record-"+item);
     }
+    private static final List<Map<String,String>> OIDO_STOPS = List.of(
+        Map.of("id", "mudflat", "name", "황새바위길 입구", "stamp", "관찰", "task", "제방에서 갯벌 관찰하기"),
+        Map.of("id", "tree", "name", "생명의나무 전망대", "stamp", "갯벌", "task", "밀물과 썰물 비교하기"),
+        Map.of("id", "lighthouse", "name", "빨강등대", "stamp", "등대", "task", "등대의 랜턴 찾기")
+    );
+    public Page oido(Connection c, HttpServletRequest r, Map<String,Object> user) {
+        method(r, "GET");
+        String selected = param(r, "mission");
+        r.setAttribute("oidoStops", OIDO_STOPS);
+
+        if (r.getServletPath().endsWith("/signs")) {
+            String signsUrl = r.getRequestURL().toString();
+            String courseUrl = GoodsService.baseUrl(signsUrl.substring(0, signsUrl.lastIndexOf('/')));
+            var signs = OIDO_STOPS.stream().map(stop -> {
+                String url = courseUrl + "?mission=" + stop.get("id");
+                return Map.of("stop", stop, "url", url, "qr", GoodsService.qr(url));
+            }).toList();
+            return page("oido-signs", signs);
+        }
+        if (selected != null) {
+            var stop = OIDO_STOPS.stream().filter(candidate -> candidate.get("id").equals(selected)).findFirst()
+                .orElseThrow(() -> new Problem(404, "NOT_FOUND"));
+            int index = OIDO_STOPS.indexOf(stop);
+            r.setAttribute("oidoStep", index + 1);
+            if (index + 1 < OIDO_STOPS.size()) r.setAttribute("oidoNext", OIDO_STOPS.get(index + 1));
+            return page("oido", stop);
+        }
+        return page("oido", null);
+    }
     public Page goods(Connection c,HttpServletRequest r,Map<String,Object> user) throws Exception {
         String key=param(r,"key");
         if(key==null)return redirect("/admin");

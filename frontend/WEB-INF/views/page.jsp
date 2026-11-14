@@ -4,9 +4,10 @@
 <%@ taglib prefix="fmt" uri="jakarta.tags.fmt" %>
 <fmt:setLocale value="ko_KR"/><c:set var="root" value="${pageContext.request.contextPath}"/>
 <c:set var="adminArea" value="${view eq 'place-feedback-statistics' ? 'statistics' : view eq 'passes' or view eq 'pass' or (view eq 'editor' and not semantic) ? 'benefits' : view eq 'admin' or view eq 'relations' or view eq 'editor' or view eq 'goods' ? 'tourism' : ''}"/>
-<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>시흥 투어패스</title><link rel="icon" type="image/png" href="${root}/assets/images/tourpass-icon.png"><link rel="apple-touch-icon" href="${root}/assets/images/tourpass-icon.png"><link rel="stylesheet" href="${root}/assets/css/style.css"><link rel="stylesheet" href="${root}/assets/css/admin.css"><script src="${root}/assets/js/site.js" defer></script><script src="${root}/assets/js/admin.js" defer></script></head><body class="page-${fn:escapeXml(view)}"><a class="skip-link" href="#main">본문으로 건너뛰기</a>
+<!doctype html><html lang="ko"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><title>시흥 투어패스</title><link rel="icon" type="image/png" href="${root}/assets/images/tourpass-icon.png"><link rel="apple-touch-icon" href="${root}/assets/images/tourpass-icon.png"><link rel="stylesheet" href="${root}/assets/css/style.css"><link rel="stylesheet" href="${root}/assets/css/admin.css"><script src="${root}/assets/js/site.js" defer></script><script src="${root}/assets/js/admin.js" defer></script><c:if test="${view eq 'oido' or view eq 'oido-signs'}"><link rel="stylesheet" href="${root}/assets/css/oido.css"><script src="${root}/assets/js/oido.js" defer></script></c:if></head><body class="page-${fn:escapeXml(view)}"><a class="skip-link" href="#main">본문으로 건너뛰기</a>
 <c:set var="backPath" value=""/>
 <c:choose>
+<c:when test="${(view eq 'oido' and not empty data) or view eq 'oido-signs'}"><c:set var="backPath" value="/explore/oido"/></c:when>
 <c:when test="${view eq 'goods'}"><c:set var="backPath" value="/admin"/></c:when>
 <c:when test="${view eq 'journey-photocards'}"><c:set var="backPath" value="/journeys/detail?id=${data.id}"/></c:when>
 <c:when test="${view eq 'journey'}"><c:set var="backPath" value="/journeys?status=${data.status}"/></c:when>
@@ -38,9 +39,10 @@
 <a class="home-card home-passes" href="${root}/passes"><div><h2>진행 중인 여행</h2><strong class="home-card-count">${homePassCount}<span>개 제작 확정</span></strong><p>혜택 코드를 확인하고 여행을 이어가세요.</p></div><span class="home-card-action">내 투어패스 보기 <span aria-hidden="true">→</span></span></a>
 </c:if>
 </div>
-<c:if test="${user.role eq 'VISITOR'}"><details class="guide-section home-how-to"><summary>이용 방법</summary><%@ include file="/WEB-INF/views/site/how-to.jspf" %></details></c:if>
+<c:if test="${user.role eq 'VISITOR'}"><div class="actions"><a class="button secondary" href="${root}/explore/oido">오이도 갯벌 탐험</a></div><details class="guide-section home-how-to"><summary>이용 방법</summary><%@ include file="/WEB-INF/views/site/how-to.jspf" %></details></c:if>
 </div>
 </c:when>
+<c:when test="${view eq 'oido' or view eq 'oido-signs'}"><%@ include file="/WEB-INF/views/site/oido.jspf" %></c:when>
 <c:when test="${view eq 'place-feedback-statistics'}"><%@ include file="/WEB-INF/views/admin/place-feedback-statistics.jspf" %></c:when>
 <c:when test="${view eq 'public-card'}"><%@ include file="/WEB-INF/views/catalog/public-card.jspf" %></c:when>
 <c:when test="${view eq 'profile'}"><%@ include file="/WEB-INF/views/site/profile.jspf" %></c:when>
@@ -55,7 +57,7 @@
 <c:when test="${view eq 'checkout'}"><%@ include file="/WEB-INF/views/pass/checkout.jspf" %></c:when>
 <c:when test="${view eq 'redeem' or view eq 'confirm' or view eq 'history' or view eq 'feedback'}"><%@ include file="/WEB-INF/views/pass/usage.jspf" %></c:when>
 <c:when test="${view eq 'admin' or view eq 'editor' or view eq 'relations' or view eq 'goods'}"><%@ include file="/WEB-INF/views/admin/admin.jspf" %></c:when>
-</c:choose></main><c:if test="${view ne 'landing' and view ne 'login'}"><nav class="bottom-nav" aria-label="주 메뉴"><div class="bottom-nav-inner">
+</c:choose></main><c:if test="${view ne 'landing' and view ne 'login' and view ne 'oido-signs'}"><nav class="bottom-nav" aria-label="주 메뉴"><div class="bottom-nav-inner">
 <a href="${root}/" ${view eq 'home' ? 'aria-current=page' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7v11h-6v-7H9v7H3V10Z"/></svg><span>홈</span></a>
 <c:if test="${empty user or user.role eq 'VISITOR'}"><a href="${root}/journeys" ${journeyStatus eq 'PLANNING' ? 'aria-current=page' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 6V4h8v2M5 6h14v15H5V6Zm4 4v7m6-7v7"/></svg><span>여행 만들기</span></a>
 <a href="${root}/passes" ${view eq 'passes' or view eq 'pass' or view eq 'checkout' or view eq 'history' or view eq 'feedback' or journeyStatus eq 'CONFIRMED' ? 'aria-current=page' : ''}><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18v4a2 2 0 0 0 0 4v4H3v-4a2 2 0 0 0 0-4V6Zm12 2v2m0 2v2m0 2v1"/></svg><span>내 투어패스</span></a>
