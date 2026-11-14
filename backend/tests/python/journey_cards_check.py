@@ -13,9 +13,10 @@ keys['merchant'] = 'merchant:1'
 journey = visitor.request('POST', '/me/journeys', {'name': '통합 카드 검증'}, expected=201)[1]
 path = '/me/journeys/' + journey['id']
 # Keep the original numeric placeId API compatible and distinguish kinds with equal IDs.
-visitor.request('POST', path + '/places', {'placeId': keys['place'].split(':')[1]})
-for key in (keys['event'], keys['merchant'], keys['dining'], keys['event']):
-    visitor.request('POST', path + '/places', {'cardKey': key})
+visitor.request('POST', path + '/places', {'placeId': keys['place'].split(':')[1]}, expected=201)
+for key in (keys['event'], keys['merchant'], keys['dining']):
+    visitor.request('POST', path + '/places', {'cardKey': key}, expected=201)
+visitor.request('POST', path + '/places', {'cardKey': keys['event']}, expected=200)
 items = visitor.request('GET', path)[1]['places']
 assert len(items) == 4 and {item['cardKind'] for item in items} == {'PLACE', 'EVENT', 'MERCHANT', 'DINING'}
 for invalid in ('event:missing', 'dining:missing', 'merchant:999999', 'place:999999'):
@@ -67,7 +68,7 @@ visitor.request('DELETE', path, expected=204)
 # A non-place card by itself is sufficient for confirmation.
 solo = visitor.request('POST', '/me/journeys', {'name': '행사만 담은 여행'}, expected=201)[1]
 solo_path = '/me/journeys/' + solo['id']
-visitor.request('POST', solo_path + '/places', {'cardKey': keys['event']})
+visitor.request('POST', solo_path + '/places', {'cardKey': keys['event']}, expected=201)
 assert visitor.request('PATCH', solo_path, {'status': 'CONFIRMED'})[1]['status'] == 'CONFIRMED'
 visitor.request('POST', solo_path + '/places', {'cardKey': keys['merchant']}, expected=409)
 print('PASS: all card kinds, legacy placeId, deduplication, validation, ownership, atomic save/order, records, non-place confirmation')

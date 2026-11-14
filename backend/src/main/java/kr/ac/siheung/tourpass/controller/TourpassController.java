@@ -1,4 +1,5 @@
 package kr.ac.siheung.tourpass.controller;
+import kr.ac.siheung.tourpass.service.Problem;
 
 import java.io.IOException;
 import jakarta.servlet.ServletException;
@@ -8,7 +9,6 @@ import org.springframework.stereotype.Controller;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
-import kr.ac.siheung.tourpass.service.Problem;
 
 @Controller
 public class TourpassController {

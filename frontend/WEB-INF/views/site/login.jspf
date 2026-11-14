@@ -1,5 +1,6 @@
 <%@ page pageEncoding="UTF-8" %>
 <section class="panel login-panel">
+  <%@ include file="/WEB-INF/views/site/brand.jspf" %>
   <img class="login-character" src="${root}/assets/images/siheung_character.png" width="640" height="640" alt="">
   <h1>로그인</h1>
   <p>계정으로 로그인해 이어서 이용하세요.</p>

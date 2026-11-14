@@ -1,0 +1,27 @@
+[tools]
+java = "temurin-21"
+node = "24.24.0"
+uv = "0.13.14"
+
+[tasks.dev]
+run = "docker compose up --build"
+
+[tasks.build]
+run = "mvn -B -ntp -f backend/pom.xml package"
+
+[tasks.test]
+description = "로컬 SQL, 경계, OpenAPI 계약 및 웹 검사"
+run = [
+  "uv run --isolated python backend/tests/python/tourism_sql_check.py",
+  "uv run --isolated python backend/tests/python/architecture_check.py",
+  "uv run --isolated python backend/tests/python/openapi_check.py --static",
+  "for test in backend/tests/javascript/*_check.cjs; do node \"$test\" || exit 1; done",
+]
+
+[tasks.docs]
+description = "문서 구조와 링크 검사"
+run = "uv run --isolated python .github/scripts/check_docs.py"
+
+[tasks.check]
+description = "기본 검사"
+run = [{ task = "test" }, { task = "docs" }]

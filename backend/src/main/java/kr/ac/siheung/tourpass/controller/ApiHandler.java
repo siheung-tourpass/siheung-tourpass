@@ -1,4 +1,6 @@
 package kr.ac.siheung.tourpass.controller;
+import kr.ac.siheung.tourpass.service.Input;
+import kr.ac.siheung.tourpass.service.Problem;
 import jakarta.servlet.http.*;
 import java.io.*;
 import java.sql.*;
@@ -7,7 +9,6 @@ import com.fasterxml.jackson.databind.*;
 import com.fasterxml.jackson.core.StreamReadFeature;
 import kr.ac.siheung.tourpass.config.Database;
 import kr.ac.siheung.tourpass.filter.SecurityFilter;
-import kr.ac.siheung.tourpass.service.*;
 import static kr.ac.siheung.tourpass.service.Problem.require;
 public final class ApiHandler {
     private static final ObjectMapper JSON=new ObjectMapper(com.fasterxml.jackson.core.JsonFactory.builder().enable(StreamReadFeature.STRICT_DUPLICATE_DETECTION).build()).enable(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
@@ -24,14 +25,15 @@ public final class ApiHandler {
             String path=r.getServletPath().substring("/api/v1".length()).replaceAll("/+$","");String method=r.getMethod();
             var allowed=new LinkedHashSet<>(Arrays.asList(methods.split(",")));allowed.remove("");
             if(allowed.contains("GET"))allowed.add("HEAD");if(!allowed.isEmpty())allowed.add("OPTIONS");
-            Reply reply=Database.transaction(!Set.of("GET","HEAD","OPTIONS").contains(method),c->{
+            Reply reply=Database.transaction(Set.of("POST","PUT","PATCH","DELETE").contains(method),c->{
                 var user=SecurityFilter.authorize(c,r);
                 if(allowed.isEmpty())throw new Problem(404,"NOT_FOUND");
                 out.setHeader("Allow",String.join(", ",allowed));
                 require(allowed.contains(method),405,"METHOD_NOT_ALLOWED");
+                Map<String,List<String>> q=new LinkedHashMap<>();r.getParameterMap().forEach((k,v)->q.put(k,Arrays.asList(v)));
+                q.forEach((key,values)->{if(!key.equals("themeId"))Input.param(values);});
                 if(method.equals("OPTIONS"))return new Reply(204,null,null);
                 Map<String,Object> body=body(r);if(Set.of("GET","HEAD").contains(method))Input.fields(body,"");
-                Map<String,List<String>> q=new LinkedHashMap<>();r.getParameterMap().forEach((k,v)->q.put(k,Arrays.asList(v)));
                 return action.run(new Request(c,method.equals("HEAD")?"GET":method,path,body,q,user));
             });
             out.setStatus(reply.status());if(reply.location()!=null)out.setHeader("Location",r.getContextPath()+"/api/v1"+reply.location());

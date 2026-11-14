@@ -1,11 +1,11 @@
 package kr.ac.siheung.tourpass.service;
+import kr.ac.siheung.tourpass.dao.OntologyDao;
 import java.sql.*;
 import java.util.*;
-import kr.ac.siheung.tourpass.dao.OntologyDao;
 import kr.ac.siheung.tourpass.dao.OntologyDao.Relation;
 import static kr.ac.siheung.tourpass.service.Problem.require;
 public final class OntologyService {
-    static void resetReview(Map<String,Object> values){values.put("reviewStatus","DRAFT");values.put("reviewedBy",null);values.put("reviewedAt",null);}
+    public static void resetReview(Map<String,Object> values){values.put("reviewStatus","DRAFT");values.put("reviewedBy",null);values.put("reviewedAt",null);}
     public static void validateRelation(String type){
         require(Set.of("has-theme","suitable-for","sub-theme-of").contains(type),400,"INVALID_RELATION_TYPE");
     }
@@ -19,7 +19,7 @@ public final class OntologyService {
     public Map<String,Object> options(Connection c) throws SQLException {return Map.of("regions",OntologyDao.regions(c),"themes",OntologyDao.themes(c),"companionTypes",OntologyDao.companions(c));}
     public List<Map<String,Object>> relations(Connection c,String type) throws SQLException {var rel=relation(type);return OntologyDao.relations(c,rel);}
     public Map<String,Object> relationGet(Connection c,String type,String from,String to) throws SQLException {var rel=relation(type);var result=OntologyDao.relation(c,rel,from,to);require(result!=null,404,"NOT_FOUND");return result;}
-    static Map<String,Object> revision(Connection c,Map<String,Object> result,boolean changed) throws SQLException {if(changed)OntologyDao.incrementRevision(c);result.put("modelRevision",OntologyDao.revision(c).get("revision"));return result;}
+    public static Map<String,Object> revision(Connection c,Map<String,Object> result,boolean changed) throws SQLException {if(changed)OntologyDao.incrementRevision(c);result.put("modelRevision",OntologyDao.revision(c).get("revision"));return result;}
     public Map<String,List<String>> paths(Connection c,String place) throws SQLException {
         return graph(c).paths(c,place);
     }

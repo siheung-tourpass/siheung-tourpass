@@ -46,7 +46,7 @@ for example in data['semantic_examples']:
 journey = visitor.request('POST', '/me/journeys', {'name': '실제 자료 통합 검사'}, expected=201)[1]
 journey_path = '/me/journeys/' + journey['id']
 first = data['places'][0]['code']
-pending = visitor.request('POST', journey_path + '/places', {'placeId': places[first]['id']})[1]
+pending = visitor.request('POST', journey_path + '/places', {'placeId': places[first]['id']}, expected=201)[1]
 assert pending['places'][0]['placeId'] == places[first]['id']
 assert recommend(data['semantic_examples'][0]) == []
 visitor.request('DELETE', journey_path + '/places/' + pending['places'][0]['id'], {})
@@ -92,7 +92,7 @@ for example in data['semantic_examples'][:2]:
             assert result['matchedThemes'][0]['matchType'] == 'INFERRED'
 
 assert public.request('GET', '/recommendations?regionId=' + ids['regions']['REGION_EMPTY'])[1]['items'] == []
-saved = visitor.request('POST', journey_path + '/places', {'placeId': places[first]['id']})[1]['places']
+saved = visitor.request('POST', journey_path + '/places', {'placeId': places[first]['id']}, expected=201)[1]['places']
 assert len(saved) == 1 and saved[0]['materialKind'] == 'REAL'
 # Self-reported tourism visits must not become verified benefit feedback.
 region_query = '/recommendations?regionId=' + ids['regions'][data['places'][0]['region_code']]

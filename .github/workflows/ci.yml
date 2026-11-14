@@ -23,7 +23,7 @@ jobs:
         suite: [api, web, tourism]
     services:
       postgres:
-        image: postgres:16
+        image: postgres:18.7
         env:
           POSTGRES_PASSWORD: tourpass_ci
           POSTGRES_DB: siheung_tourpass
@@ -42,29 +42,38 @@ jobs:
       PGPASSWORD: tourpass_ci
       API_URL: http://localhost:8080/siheung-tourpass/api/v1
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.13.14"
+          enable-cache: false
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
-          java-version: '17'
+          java-version: '21'
           cache: maven
       - name: Build
         run: mvn -B -ntp -f backend/pom.xml package
+      - uses: actions/setup-node@v7
+        if: matrix.suite == 'api'
+        with:
+          node-version-file: mise.toml
       - name: Unit, architecture and data checks
         if: matrix.suite == 'api'
         run: |
           sh backend/scripts/check-boundaries.sh
+          uv run --isolated python backend/tests/python/openapi_check.py --static
           node backend/tests/javascript/card_scroll_check.cjs
           node backend/tests/javascript/photocard_print_check.cjs
           node backend/tests/javascript/builder_map_check.cjs
           node backend/tests/javascript/deck_sheet_check.cjs
-          python3 backend/tests/python/tourism_sql_check.py
+          uv run --isolated python backend/tests/python/tourism_sql_check.py
       - name: Seed test database
         run: |
           psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -d siheung_tourpass < backend/sql/schema.sql
           psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -d siheung_tourpass < backend/sql/seed.sql
           if [ '${{ matrix.suite }}' != web ]; then
-            python3 backend/scripts/tourism-sql.py > /tmp/tourism.sql
+            uv run --isolated python backend/scripts/tourism-sql.py > /tmp/tourism.sql
             psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -d siheung_tourpass < /tmp/tourism.sql
           fi
       - name: Start application
@@ -76,13 +85,14 @@ jobs:
         if: matrix.suite == 'api'
         run: |
           java -ea -cp 'backend/target/classes:backend/target/checks:backend/target/siheung-tourpass/WEB-INF/lib/*' kr.ac.siheung.tourpass.service.KakaoLoginCheck "$TOURPASS_DB_URL"
-          python3 backend/tests/python/api_check.py "$API_URL"
-          python3 backend/tests/python/db_check.py 127.0.0.1
-          python3 backend/tests/python/rest_check.py "$API_URL"
-          python3 backend/tests/python/journey_check.py "$API_URL"
-          python3 backend/tests/python/journey_cards_check.py "$API_URL"
-          python3 backend/tests/python/place_feedback_check.py "$API_URL"
-          python3 backend/tests/python/openapi_check.py "$API_URL"
+          java -ea -cp 'backend/target/classes:backend/target/checks:backend/target/siheung-tourpass/WEB-INF/lib/*' CatalogQueryCheck "$TOURPASS_DB_URL"
+          uv run --isolated python backend/tests/python/api_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/db_check.py 127.0.0.1
+          uv run --isolated python backend/tests/python/rest_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/journey_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/journey_cards_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/place_feedback_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/openapi_check.py "$API_URL"
       - name: Restart database and application
         if: matrix.suite == 'api'
         run: |
@@ -96,19 +106,19 @@ jobs:
           psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -d siheung_tourpass -c 'SELECT 1'
           java -jar backend/target/siheung-tourpass.war >> /tmp/tourpass.log 2>&1 &
           curl --fail --silent --show-error --retry 30 --retry-connrefused --retry-delay 2 --retry-all-errors --max-time 5 "$API_URL/" > /dev/null
-          python3 backend/tests/python/restart_check.py "$API_URL"
-          python3 backend/tests/python/admin_check.py "$API_URL"
-          python3 backend/tests/python/race_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/restart_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/admin_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/race_check.py "$API_URL"
       - name: JSP form checks
         if: matrix.suite == 'web'
-        run: python3 backend/tests/python/web_check.py http://localhost:8080/siheung-tourpass
+        run: uv run --isolated python backend/tests/python/web_check.py http://localhost:8080/siheung-tourpass
       - name: Tourism integration checks
         if: matrix.suite == 'tourism'
         run: |
-          python3 backend/tests/python/tourism_check.py "$API_URL"
-          python3 backend/scripts/tourpass-sql.py > /tmp/tourpass.sql
+          uv run --isolated python backend/tests/python/tourism_check.py "$API_URL"
+          uv run --isolated python backend/scripts/tourpass-sql.py > /tmp/tourpass.sql
           psql -X -v ON_ERROR_STOP=1 -h 127.0.0.1 -d siheung_tourpass < /tmp/tourpass.sql
-          python3 backend/tests/python/tourpass_check.py "$API_URL"
+          uv run --isolated python backend/tests/python/tourpass_check.py "$API_URL"
       - name: Show application log on failure
         if: failure()
         run: cat /tmp/tourpass.log || true

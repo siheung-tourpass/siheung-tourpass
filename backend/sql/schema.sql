@@ -1,4 +1,4 @@
--- PostgreSQL 16+ / UTC; run against an empty siheung_tourpass database.
+-- PostgreSQL 18.7 / UTC; run against an empty siheung_tourpass database.
 
 BEGIN;
 SET TIME ZONE 'UTC';

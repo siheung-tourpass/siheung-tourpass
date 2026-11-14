@@ -5,6 +5,7 @@ import java.util.*;
 import static kr.ac.siheung.tourpass.dao.Sql.*;
 
 public final class JourneyDao {
+    private static final String CARDS="SELECT jp.*,EXISTS(SELECT 1 FROM journey_photo photo WHERE photo.item_id=jp.id) has_photo FROM journey_place jp WHERE journey_id=?";
     private JourneyDao() {}
 
     public static List<Map<String,Object>> list(Connection c, String user, String status) throws SQLException {
@@ -14,7 +15,7 @@ public final class JourneyDao {
         return one(c,"SELECT * FROM journey WHERE id=? AND owner_id=?"+(lock?" FOR UPDATE":""),id,user);
     }
     public static List<Map<String,Object>> cards(Connection c, Object id) throws SQLException {
-        return rows(c,"SELECT jp.*,EXISTS(SELECT 1 FROM journey_photo photo WHERE photo.item_id=jp.id) has_photo FROM journey_place jp WHERE journey_id=? ORDER BY position,id",id);
+        return rows(c,CARDS+" ORDER BY position,id",id);
     }
     public static List<Map<String,Object>> passHistory(Connection c, Object id) throws SQLException {
         return rows(c,"SELECT h.*,p.product_name,p.starts_at,p.expires_at,p.cancelled_at,p.demo_only FROM journey_pass_history h JOIN issued_pass p ON p.id=h.issued_pass_id WHERE h.journey_id=? ORDER BY h.id DESC",id);
@@ -56,17 +57,11 @@ public final class JourneyDao {
     public static int nextPosition(Connection c, Object id) throws SQLException {
         return ((Number)one(c,"SELECT COALESCE(MAX(position),0)+1 next_position FROM journey_place WHERE journey_id=?",id).get("nextPosition")).intValue();
     }
-    public static Map<String,Object> selectablePlace(Connection c, Object source) throws SQLException {
-        return one(c,OntologyDao.SELECTABLE_PLACES+" AND p.id=?",source);
-    }
-    public static Map<String,Object> selectableMerchant(Connection c, Object source) throws SQLException {
-        return one(c,"SELECT m.name,r.name region_name,m.location_description,'DEMO' material_kind FROM merchant m JOIN region r ON r.id=m.region_id WHERE m.id=? AND m.active=TRUE AND r.active=TRUE",source);
-    }
     public static String addCard(Connection c, Object id, Object placeId, Object kind, Object key, Object position, Object name, Object region, Object location, Object material) throws SQLException {
         return insert(c,"INSERT INTO journey_place(journey_id,place_id,card_kind,card_key,position,place_name,region_name,location_description,material_kind) VALUES(?,?,?,?,?,?,?,?,?)",id,placeId,kind,key,position,name,region,location,material);
     }
     public static Map<String,Object> findCard(Connection c, Object item, Object id) throws SQLException {
-        return one(c,"SELECT * FROM journey_place WHERE id=? AND journey_id=?",item,id);
+        return one(c,CARDS+" AND id=?",id,item);
     }
     public static int record(Connection c, Object date, Object note, Object rating, Object item) throws SQLException {
         return update(c,"UPDATE journey_place SET visited_on=?,note=?,rating=? WHERE id=?",date,note,rating,item);

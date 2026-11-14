@@ -1,0 +1,4 @@
+# Local demo credentials from historical documentation examples (removed in HEAD)
+a9240cca5fcfb4f1e6de9fea4fee7276ef9b65ad:docs/api-usage.md:curl-auth-user:10
+d8954f6e6a9cfc93226b5399885250e29a14be9a:README.md:curl-auth-user:89
+da80db50211e2ff96e7fb75b636d7899f6928dc0:README.md:curl-auth-user:89

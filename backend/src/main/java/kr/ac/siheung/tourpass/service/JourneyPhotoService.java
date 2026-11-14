@@ -1,12 +1,12 @@
 package kr.ac.siheung.tourpass.service;
+import kr.ac.siheung.tourpass.dao.JourneyDao;
+import kr.ac.siheung.tourpass.dao.JourneyPhotoDao;
 
 import java.io.*;
 import java.awt.Color;
 import java.awt.image.BufferedImage;
 import javax.imageio.ImageIO;
 import java.sql.*;
-import kr.ac.siheung.tourpass.dao.JourneyDao;
-import kr.ac.siheung.tourpass.dao.JourneyPhotoDao;
 import static kr.ac.siheung.tourpass.service.Problem.require;
 
 public final class JourneyPhotoService {

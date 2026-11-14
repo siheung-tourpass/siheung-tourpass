@@ -1,4 +1,21 @@
 package kr.ac.siheung.tourpass.controller;
+import kr.ac.siheung.tourpass.service.Input;
+import kr.ac.siheung.tourpass.service.Problem;
+import kr.ac.siheung.tourpass.service.AdminService;
+import kr.ac.siheung.tourpass.service.CatalogService;
+import kr.ac.siheung.tourpass.service.EventCatalog;
+import kr.ac.siheung.tourpass.service.GoodsService;
+import kr.ac.siheung.tourpass.service.OntologyService;
+import kr.ac.siheung.tourpass.service.PlaceImages;
+import kr.ac.siheung.tourpass.service.FeedbackService;
+import kr.ac.siheung.tourpass.service.PlaceFeedbackService;
+import kr.ac.siheung.tourpass.service.AuthService;
+import kr.ac.siheung.tourpass.service.KakaoLoginService;
+import kr.ac.siheung.tourpass.service.JourneyPhotoService;
+import kr.ac.siheung.tourpass.service.JourneyService;
+import kr.ac.siheung.tourpass.service.PassService;
+import kr.ac.siheung.tourpass.service.RedemptionService;
+import kr.ac.siheung.tourpass.service.RecommendationService;
 
 import jakarta.servlet.*;
 import jakarta.servlet.http.*;
@@ -9,7 +26,6 @@ import java.time.format.DateTimeFormatter;
 import java.util.*;
 import kr.ac.siheung.tourpass.config.Database;
 import kr.ac.siheung.tourpass.filter.SecurityFilter;
-import kr.ac.siheung.tourpass.service.*;
 import static kr.ac.siheung.tourpass.service.Problem.require;
 
 /** Server-rendered forms share the API's services and transaction boundary. */
@@ -46,7 +62,7 @@ public final class WebHandler {
                 });
                 // Session changes happen only after the database transaction commits.
                 if(r.getServletPath().equals("/login")&&r.getMethod().equals("POST")){
-                    var user=Input.object(result.data());SessionState.login(r,user);
+                    var user=Input.object(result.data());startSession(r,user);
                     result=redirect(loginDestination(user));
                 }else if(r.getServletPath().equals("/logout"))s.invalidate();
                 else if(result.data() instanceof RedemptionService.Lookup lookup){s.setAttribute("confirmation",lookup.confirmation());result=page("confirm",lookup.response());}
@@ -87,7 +103,7 @@ public final class WebHandler {
                     require(current==null,409,"KAKAO_FAILED");
                     return new AuthService().kakaoLogin(c,kakaoId);
                 });
-                SessionState.login(r,user);
+                startSession(r,user);
                 seeOther(out,r.getContextPath()+loginDestination(user));
             }
         }catch(Problem e){error(r,out,e);}
@@ -161,13 +177,18 @@ public final class WebHandler {
     private static String userId(Map<String,Object> user){return user==null?null:(String)user.get("id");}
     private static String role(Map<String,Object> user){return user==null?null:(String)user.get("role");}
     private final CatalogService catalog=new CatalogService();
-    private final JourneyService journeyService=new JourneyService();
     private final PassService passes=new PassService();
+    private final JourneyService journeyService=new JourneyService();
     private final RedemptionService redemption=new RedemptionService();
     private final FeedbackService feedback=new FeedbackService();
     private final PlaceFeedbackService placeFeedback=new PlaceFeedbackService();
     private final OntologyService ontology=new OntologyService();
     private final AdminService admin=new AdminService();
+
+    private static void startSession(HttpServletRequest request,Map<String,Object> user){
+        request.changeSessionId();var session=request.getSession();
+        session.setAttribute("userId",user.get("id"));session.setAttribute("csrf",AuthService.token());session.removeAttribute("confirmation");session.removeAttribute("kakaoAttempt");
+    }
 
     private static String loginDestination(Map<String,Object> user){return "STAFF".equals(role(user))?"/merchant/redeem":"/";}
 

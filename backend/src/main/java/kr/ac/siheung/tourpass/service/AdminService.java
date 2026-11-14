@@ -1,8 +1,8 @@
 package kr.ac.siheung.tourpass.service;
-import java.sql.*;
-import java.util.*;
 import kr.ac.siheung.tourpass.dao.AdminDao;
 import kr.ac.siheung.tourpass.dao.OntologyDao;
+import java.sql.*;
+import java.util.*;
 import static kr.ac.siheung.tourpass.service.Problem.require;
 public final class AdminService {
     public static String table(String collection){return switch(collection){case "products"->"product";case "merchants"->"merchant";case "benefits"->"benefit";case "places"->"place";case "regions"->"region";case "themes"->"theme";case "companion-types"->"companion_type";default->throw new Problem(404,"NOT_FOUND");};}

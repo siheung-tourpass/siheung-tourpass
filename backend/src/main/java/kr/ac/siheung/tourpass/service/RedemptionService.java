@@ -1,9 +1,9 @@
 package kr.ac.siheung.tourpass.service;
+import kr.ac.siheung.tourpass.dao.PassDao;
+import kr.ac.siheung.tourpass.dao.RedemptionDao;
 import java.sql.*;
 import java.time.*;
 import java.util.*;
-import kr.ac.siheung.tourpass.dao.RedemptionDao;
-import kr.ac.siheung.tourpass.dao.PassDao;
 import static kr.ac.siheung.tourpass.service.Problem.require;
 public final class RedemptionService {
     public record Confirmation(String token,String staffId,String merchantId,String passId,Instant expiresAt,boolean used) {
