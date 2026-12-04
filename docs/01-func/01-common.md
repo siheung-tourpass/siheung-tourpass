@@ -1,6 +1,6 @@
 # 공통 요구사항 — 시흥 투어패스
 
-[README](../../README.md) · [기술 구조](../03-tech/01-architecture.md) · [REST API 명세](../03-tech/api.md) · [테스트 명세](../04-test/README.md)
+[README](../../README.md) · [기술 구조](../03-tech/01-architecture.md) · [테스트 명세](../04-test/README.md)
 
 ## 범위
 

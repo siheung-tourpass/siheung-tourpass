@@ -14,7 +14,7 @@ import static kr.ac.siheung.tourpass.controller.ApiHandler.*;
 
 // Method checks stay inside the transaction so authorization and CSRF run first.
 @Controller
-@RequestMapping(value = "/api/v1", method = {RequestMethod.GET, RequestMethod.HEAD, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE, RequestMethod.OPTIONS})
+@RequestMapping(value = "/api/v1", method = {RequestMethod.GET, RequestMethod.HEAD, RequestMethod.POST, RequestMethod.PUT, RequestMethod.PATCH, RequestMethod.DELETE, RequestMethod.OPTIONS, RequestMethod.TRACE})
 public class ApiController {
     private final ApiHandler api = new ApiHandler();
     private final CatalogService catalog = new CatalogService();
@@ -111,12 +111,21 @@ public class ApiController {
 
     @RequestMapping({"/me/journeys/{id}/places", "/me/journeys/{id}/places/"})
     public void addCard(@PathVariable String id, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        api.handle(request, response, "POST", x -> ok(journeys.add(x.connection(), x.userId(), Input.id(id), x.body())));
+        api.handle(request, response, "POST", x -> {
+            var added = journeys.add(x.connection(), x.userId(), Input.id(id), x.body());
+            return added.createdId() == null ? ok(added.journey()) : created(added.journey(), x.path() + "/" + added.createdId());
+        });
     }
 
     @RequestMapping({"/me/journeys/{id}/places/{item}", "/me/journeys/{id}/places/{item}/"})
-    public void deleteCard(@PathVariable String id, @PathVariable String item, HttpServletRequest request, HttpServletResponse response) throws IOException {
-        api.handle(request, response, "DELETE", x -> ok(journeys.item(x.connection(), x.userId(), Input.id(id), Input.id(item), "delete", x.body())));
+    public void card(@PathVariable String id, @PathVariable String item, HttpServletRequest request, HttpServletResponse response) throws IOException {
+        api.handle(request, response, "GET,DELETE", x -> {
+            var journeyId = Input.id(id);
+            var cardId = Input.id(item);
+            return x.method().equals("GET")
+                ? ok(journeys.card(x.connection(), x.userId(), journeyId, cardId))
+                : ok(journeys.item(x.connection(), x.userId(), journeyId, cardId, "delete", x.body()));
+        });
     }
 
     @RequestMapping({"/me/journeys/{id}/places/{item}/{action:record|move}", "/me/journeys/{id}/places/{item}/{action:record|move}/"})

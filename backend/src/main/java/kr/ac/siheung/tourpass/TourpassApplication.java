@@ -1,13 +1,21 @@
 package kr.ac.siheung.tourpass;
 
+import java.io.IOException;
 import jakarta.servlet.DispatcherType;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import kr.ac.siheung.tourpass.filter.SecurityFilter;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.web.servlet.WebMvcProperties;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.servlet.FilterRegistrationBean;
+import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
+import org.springframework.boot.web.server.WebServerFactoryCustomizer;
 import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
 import org.springframework.context.annotation.Bean;
+import org.springframework.web.servlet.DispatcherServlet;
 
 @SpringBootApplication(proxyBeanMethods = false)
 public class TourpassApplication extends SpringBootServletInitializer {
@@ -23,6 +31,31 @@ public class TourpassApplication extends SpringBootServletInitializer {
         registration.setDispatcherTypes(DispatcherType.REQUEST);
         registration.setOrder(0);
         return registration;
+    }
+
+    @Bean
+    public WebServerFactoryCustomizer<TomcatServletWebServerFactory> traceDispatch() {
+        // Let the API compute Allow for the matched resource instead of Tomcat's servlet-wide list.
+        return factory -> factory.addConnectorCustomizers(connector -> connector.setAllowTrace(true));
+    }
+
+    @Bean
+    public DispatcherServlet dispatcherServlet(WebMvcProperties properties) {
+        var dispatcher = new DispatcherServlet() {
+            @Override
+            protected void doTrace(HttpServletRequest request, HttpServletResponse response) throws ServletException, IOException {
+                // Dispatch API TRACE to its method check and omit HttpServlet's request echo.
+                if (SecurityFilter.isApiPath(request.getServletPath())) {
+                    processRequest(request, response);
+                } else {
+                    response.setStatus(HttpServletResponse.SC_NOT_IMPLEMENTED);
+                }
+            }
+        };
+        dispatcher.setDispatchOptionsRequest(properties.isDispatchOptionsRequest());
+        dispatcher.setPublishEvents(properties.isPublishRequestHandledEvents());
+        dispatcher.setEnableLoggingRequestDetails(properties.isLogRequestDetails());
+        return dispatcher;
     }
 
     public static void main(String[] args) {

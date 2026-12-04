@@ -5,6 +5,7 @@ import java.io.*;
 import java.security.MessageDigest;
 import java.nio.charset.StandardCharsets;
 import java.util.*;
+import org.springframework.web.bind.annotation.RequestMethod;
 import kr.ac.siheung.tourpass.controller.ApiHandler;
 import kr.ac.siheung.tourpass.controller.WebHandler;
 import kr.ac.siheung.tourpass.service.*;
@@ -27,7 +28,9 @@ public final class SecurityFilter implements Filter {
         // Scalar injects styles and embeds icons; only this page gets the exception.
         if(r.getServletPath().equals("/assets/api-docs/index.html"))out.setHeader("Content-Security-Policy","default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; base-uri 'none'");
         try{
-            if(!r.getServletPath().startsWith("/assets/")&&!r.getServletPath().startsWith("/webjars/")&&!isApiPath(r.getServletPath())){
+            if(isApiPath(r.getServletPath())){
+                Problem.require(RequestMethod.resolve(r.getMethod())!=null,501,"METHOD_NOT_IMPLEMENTED");
+            }else if(!r.getMethod().equals("TRACE")&&!r.getServletPath().startsWith("/assets/")&&!r.getServletPath().startsWith("/webjars/")){
                 var session=r.getSession();if(session.getAttribute("csrf")==null)session.setAttribute("csrf",AuthService.token());
             }
             chain.doFilter(req,res);
@@ -60,7 +63,7 @@ public final class SecurityFilter implements Filter {
         String role=requiredRole(r.getServletPath());
         user=new AuthService().current(c,user==null?null:(String)user.get("id"),role);
         // Browsers may cache Basic credentials; cross-origin forms cannot set this header.
-        if(!Set.of("GET","HEAD","OPTIONS").contains(r.getMethod()))
+        if(Set.of("POST","PUT","PATCH","DELETE").contains(r.getMethod()))
             Problem.require("api".equals(r.getHeader("X-CSRF-Token")),403,"CSRF_INVALID");
         r.setAttribute("user",user);return user;
     }

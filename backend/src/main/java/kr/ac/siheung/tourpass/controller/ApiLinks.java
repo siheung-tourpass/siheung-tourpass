@@ -20,7 +20,7 @@ public final class ApiLinks {
         var links=new LinkedHashMap<String,Object>();
         add(links,"index",base,"","GET");
         // Action responses may contain the updated parent representation.
-        if(self.matches("/me/journeys/[0-9]+/places(?:/.*)?"))self=self.substring(0,self.indexOf("/places"));
+        if(result.containsKey("places")&&self.matches("/me/journeys/[0-9]+/places(?:/.*)?"))self=self.substring(0,self.indexOf("/places"));
         add(links,"self",base,self.equals(path)?queryPath(self,query):self,reply.location()!=null||allowed.contains("GET")||self.matches("/me/journeys/[0-9]+")?"GET":allowed.iterator().next());
         if(path.isEmpty()){
             for(String collection:List.of("products","merchants","recommendation-options","recommendations"))add(links,collection,base,"/"+collection,"GET");
@@ -85,12 +85,18 @@ public final class ApiLinks {
                 for(Object item:places){
                     var place=copy((Map<?,?>)item);
                     var actions=new LinkedHashMap<String,Object>();String itemPath=path+"/places/"+place.get("id");
+                    add(actions,"self",base,itemPath,"GET");
                     add(actions,"record",base,itemPath+"/record","PUT");
                     if(planning){add(actions,"move",base,itemPath+"/move","POST");add(actions,"delete",base,itemPath,"DELETE");}
                     place.put("_links",actions);copies.add(place);
                 }
                 result.put("places",copies);
             }
+        }
+        if(path.matches("/me/journeys/[0-9]+/places/[0-9]+")){
+            links.remove("delete");
+            add(links,"journey",base,path.substring(0,path.indexOf("/places")),"GET");
+            add(links,"record",base,path+"/record","PUT");
         }
         if(path.matches("/me/redemptions/[0-9]+")){
             String feedback=path+"/feedback";

@@ -8,7 +8,7 @@
 
 ### 주요 화면
 
-모바일 `360×784` 화면을 2배 해상도로 캡처했다(클릭 시 원본 표시). 단계별 캡처·UX 검토는 [핵심 유저 플로우](docs/04-test/02-user-flows.md)를 따른다.
+모바일 `360×784` 화면을 2배 해상도로 캡처했다(클릭 시 원본 표시). 단계별 캡처·UX 검토는 [모바일 핵심 유저 플로우](docs/04-test/02-user-flows-mobile.md)와 [데스크톱 핵심 유저 플로우](docs/04-test/03-user-flows-desktop.md)를 따른다.
 
 | 서비스 소개 | 상품 선택 | 여행 덱 구성 |
 | --- | --- | --- |
@@ -63,7 +63,7 @@ docker compose up --build
    psql -X -v ON_ERROR_STOP=1 -U postgres -d siheung_tourpass < /tmp/siheung-tourpass.sql
    ```
 
-   기존 DB는 백업 후 [마이그레이션 디렉터리](backend/sql/migrations)의 미적용 SQL만 번호순으로 1회씩 적용한다(`psql -X -v ON_ERROR_STOP=1 -U postgres -d siheung_tourpass < 파일경로`). 새 테이블 추가 시 2단계 권한 부여도 재실행한다.
+   기존 DB는 백업 후 [마이그레이션 디렉터리](backend/sql/migrations)의 미적용 SQL만 번호순으로 1회씩 적용한다(`psql -X -v ON_ERROR_STOP=1 -U postgres -d siheung_tourpass < 파일경로`). 새 테이블 추가 시 2단계 권한 부여도 재실행한다. 새 장소는 `tourism-sql.py --place-code 장소코드`로, 새 투어패스 상품·가맹점은 `tourpass-sql.py` 재적용으로 추가한다([투어패스 적재](docs/data-collection/tourpass-data.md#적재)).
 2. 앱 전용 DB 계정에 권한을 부여하고 연결 환경 변수를 설정한다.
 
    ```sql
@@ -84,6 +84,8 @@ docker compose up --build
 
    외부 Tomcat에서 환경 변수가 없으면 JNDI `java:comp/env/jdbc/TourpassDB`를 사용하며 Tomcat `lib`에 PostgreSQL JDBC 드라이버를 둔다.
 3. WAR를 빌드·실행한다(포트 변경: `--server.port=8081`, 외부 Tomcat 10.1은 `webapps` 복사 후 `bin/catalina.sh run`).
+
+   외부 Tomcat에서 API의 자원별 TRACE 거부 응답을 사용하려면 이 앱만 제공하는 Tomcat 서비스의 Connector에 `allowTrace="true"`를 설정한다. 이 설정은 요청을 앱으로 전달하며, 앱이 TRACE를 거부하고 API 자원별 `Allow`를 반환한다. 기본 설정에서는 Tomcat이 앱에 전달하기 전에 TRACE를 거부한다.
 
    ```sh
    mvn -f backend/pom.xml clean package
@@ -118,22 +120,23 @@ docker compose up --build
 
 ### API
 
-[Scalar](http://localhost:8080/siheung-tourpass/api-docs)에서 문서를 확인하고 `GET /api/v1/` 링크에서 탐색을 시작한다. 보호 요청은 Basic 인증(시연 외 HTTPS 필수), 변경 요청은 `X-CSRF-Token: api`를 전달한다.
+[Scalar](http://localhost:8080/siheung-tourpass/api-docs)에서 **공개 · 시작점**을 펼치고 **Test Request → Send**로 `GET /api/v1/`를 호출한다. 보호 요청은 **Auth**에 역할에 맞는 시연 계정을 입력한다. 시연 외 환경에서 Basic 인증을 사용할 때는 HTTPS가 필수다.
 
-Bruno에서 [컬렉션](backend/bruno)(`Local` 환경)의 `Auth / Index`와 역할별 `Select`를 실행하면 인증·CSRF 헤더가 설정된다. 변경 요청은 [별도 테스트 DB](#테스트)에서 실행한다. API 변경 시 [명세 원본](frontend/assets/api-docs/openapi.yaml)을 갱신하고 [명세 검사](backend/tests/python/openapi_check.py)를 실행한다.
+변경 요청은 [별도 테스트 DB](#테스트)에서 실행하고 **Headers**에 `X-CSRF-Token: api`가 활성화되어 있는지 확인한다. API 변경 시 [명세 원본](frontend/assets/api-docs/openapi.yaml)을 갱신하고 [명세 검사](backend/tests/python/openapi_check.py)를 실행한다.
 
 ## 테스트
 
 [GitHub Actions](.github/workflows/ci.yml)가 push·PR마다 빌드·검사를 실행하며 초기화·실행 명령의 원본이다. 테스트는 DB를 변경하므로 시연 DB와 분리한다. 검증 범위는 [테스트 명세](docs/04-test/01-verification.md#검증-전략), 판정은 [완료 기준](docs/01-func/01-common.md#완료-기준)을 따른다.
 
-브라우저 검사는 Node.js · Playwright(`PLAYWRIGHT_MODULE` 지정 가능) · Chrome과 시연 계정이 있는 테스트 서버가 필요하다.
+브라우저 검사는 Node.js · Playwright(`PLAYWRIGHT_MODULE` 지정 가능) · Chrome과 시연 계정이 있는 테스트 서버가 필요하다. 핵심 흐름 촬영은 화면 버전마다 실제 관광·가상 혜택 자료를 적재한 새 검증 DB에서 실행한다(구매·사용 기록을 변경하므로 같은 DB에서 연속 실행하지 않는다).
 
 | 검사 | 명령 |
 | --- | --- |
+| Scalar 공개 조회·Basic 인증·여행 생성 | `node backend/tests/browser/scalar_browser_check.cjs http://localhost:8080/siheung-tourpass` |
 | 카드 탐색·선택·저장 | `node backend/tests/browser/cards_browser_check.cjs http://localhost:8080/siheung-tourpass` |
 | 빈 검색·구매 없이 확정·오류 복구 | `node backend/tests/browser/ux_flow_check.cjs http://localhost:8080/siheung-tourpass` |
 | 여행 사진 업로드·교체·삭제·소유권 | `node backend/tests/browser/journey_photos_check.cjs http://localhost:8080/siheung-tourpass` |
-| 핵심 흐름·단계별 캡처(실제 자료 적재 DB) | `node backend/tests/browser/user_flows_check.cjs http://localhost:8080/siheung-tourpass .runtime/user-flows` |
+| 핵심 흐름·단계별 캡처(실제 자료 적재 DB) | `node backend/tests/browser/user_flows_check.cjs http://localhost:8080/siheung-tourpass .runtime/user-flows-mobile mobile` / `node backend/tests/browser/user_flows_check.cjs http://localhost:8080/siheung-tourpass .runtime/user-flows-desktop desktop` |
 | 관리자·포토카드 출력 | `node backend/tests/browser/admin_browser_check.cjs http://localhost:8080/siheung-tourpass` |
 
 ## 관련 문서

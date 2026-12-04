@@ -107,7 +107,8 @@ public final class JourneyService {
         return detail(c,user,id);
     }
     public void delete(Connection c,String user,String id) throws SQLException {
-        require(owned(c,user,id,true).get("issuedPassId")==null,409,"JOURNEY_LOCKED");planning(c,user,id);
+        var journey=owned(c,user,id,true);
+        require(journey.get("issuedPassId")==null&&journey.get("status").equals("PLANNING"),409,"JOURNEY_LOCKED");
         JourneyDao.delete(c,id);
     }
     public record CardKey(String kind,String source) {
@@ -121,15 +122,23 @@ public final class JourneyService {
             return new CardKey(parts[0],parts[1]);
         }
     }
-    public Map<String,Object> add(Connection c,String user,String id,Map<String,Object> b) throws SQLException {
+    public record AddedCard(Map<String,Object> journey,String createdId){}
+    public AddedCard add(Connection c,String user,String id,Map<String,Object> b) throws SQLException {
         planning(c,user,id);
         Input.fields(b,"","placeId,cardKey");
         require(b.containsKey("placeId")!=b.containsKey("cardKey"),400,"INVALID_INPUT");
         var card=CardKey.parse(b.containsKey("cardKey")?b.get("cardKey"):Input.id(b.get("placeId")));
-        if(JourneyDao.findCardKey(c,id,card.key())==null)addCard(c,id,card,JourneyDao.nextPosition(c,id));
-        return detail(c,user,id);
+        String createdId=JourneyDao.findCardKey(c,id,card.key())==null
+            ?addCard(c,id,card,JourneyDao.nextPosition(c,id)):null;
+        return new AddedCard(detail(c,user,id),createdId);
     }
-    private void addCard(Connection c,String id,CardKey card,int position) throws SQLException {
+    public Map<String,Object> card(Connection c,String user,String id,String item) throws SQLException {
+        owned(c,user,id,false);
+        var card=JourneyDao.findCard(c,item,id);
+        require(card!=null,404,"NOT_FOUND");
+        return card;
+    }
+    private String addCard(Connection c,String id,CardKey card,int position) throws SQLException {
         String kind=card.kind(),source=card.source();
         var p=switch(kind){
             case "place"->JourneyDao.selectablePlace(c,source);
@@ -138,7 +147,7 @@ public final class JourneyService {
             default->EventCatalog.find(source);
         };
         require(p!=null,404,"NOT_FOUND");
-        JourneyDao.addCard(c,id,kind.equals("place")?source:null,kind.toUpperCase(Locale.ROOT),card.key(),position,p.get("name"),p.get("regionName"),p.get("locationDescription"),p.get("materialKind"));
+        return JourneyDao.addCard(c,id,kind.equals("place")?source:null,kind.toUpperCase(Locale.ROOT),card.key(),position,p.get("name"),p.get("regionName"),p.get("locationDescription"),p.get("materialKind"));
     }
     public Map<String,Object> item(Connection c,String user,String id,String item,String action,Map<String,Object> b) throws SQLException {
         var j=owned(c,user,id,true);
