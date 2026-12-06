@@ -1,0 +1,2 @@
+<%@ page pageEncoding="UTF-8" %>
+<a class="brand" href="${root}/"><img class="brand-mark" src="${root}/assets/images/siheung_bi.png" width="44" height="44" alt="시흥시">시흥 투어패스</a>

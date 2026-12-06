@@ -62,7 +62,7 @@
 @media print {
  html:has(body:is(.page-goods, .page-journey-photocards)) { background:var(--color-surface); }
  body:is(.page-goods, .page-journey-photocards) { background:var(--color-surface); padding:0; }
- :is(.page-goods, .page-journey-photocards) > :not(main), .page-goods .admin-heading, .page-goods .admin-nav, .page-goods .goods-settings, .page-goods .goods-toolbar, .page-goods .goods-proof { display:none !important; }
+ :is(.page-goods, .page-journey-photocards) > :not(main), .page-back, .page-goods .admin-heading, .page-goods .admin-nav, .page-goods .goods-settings, .page-goods .goods-toolbar, .page-goods .goods-proof { display:none !important; }
  :is(.page-goods, .page-journey-photocards) main { width:auto; max-width:none; min-height:0; margin:0; padding:0; }
  .page-journey-photocards .goods-preview > :not(.goods-sheet) { display:none !important; }
  .page-goods .goods-workbench, :is(.page-goods, .page-journey-photocards) .goods-preview { display:block; max-width:none; width:auto; margin:0; }

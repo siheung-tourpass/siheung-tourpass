@@ -44,24 +44,37 @@ const viewport = mode === 'desktop' ? { width: 1920, height: 1080 } : { width: 3
   }
   try {
     const visitor = await pageFor();
-    await visitor.goto(root + '/'); await capture(visitor, '01-landing', false);
+    await visitor.goto(root + '/');
+    const mainBrand = visitor.getByRole('main').getByRole('link', { name: /시흥 투어패스/ });
+    const mainNav = visitor.getByRole('navigation', { name: '주 메뉴' });
+    assert(await mainBrand.isVisible());
+    assert.equal(await mainNav.count(), 0);
+    await capture(visitor, '01-landing', false);
     await visitor.goto(root + '/explore'); await visitor.waitForSelector('.is-deck-mode');
     await visitor.locator('#card-search').fill('NO_MATCH_FLOW_REVIEW');
     assert(await visitor.locator('#builder-empty').isVisible());
     await capture(visitor, '02-empty-search', false);
     await visitor.locator('#builder-empty button').click();
     assert.equal(await visitor.locator('#card-search').inputValue(), '');
-    await visitor.goto(root + '/login'); await capture(visitor, '03-login');
+    await visitor.goto(root + '/login');
+    assert(await mainBrand.isVisible());
+    assert.equal(await mainNav.count(), 0);
+    await capture(visitor, '03-login');
     await visitor.locator('[name=loginId]').fill('visitor');
     await visitor.locator('[name=password]').fill('DemoPass!2026');
     await Promise.all([visitor.waitForURL(root + '/'), visitor.getByRole('button', { name: '로그인', exact: true }).click()]);
+    assert.equal(await visitor.getByRole('banner').count(), 0);
+    assert(await mainNav.getByRole('link', { name: '홈', exact: true }).isVisible());
+    assert.equal(await mainNav.evaluate(nav => getComputedStyle(nav).position), 'fixed');
     await visitor.goto(root + '/merchants'); await capture(visitor, '04-products');
     await visitor.getByRole('link', { name: '이 상품으로 여행 시작', exact: true }).first().click();
     await visitor.waitForSelector('.is-deck-mode'); await capture(visitor, '05-builder', '#builder-browse-section');
+    assert.equal(await mainNav.isVisible(), mode === 'desktop');
     if (mode === 'mobile') await visitor.locator('#deck-sheet-handle').click();
     await capture(visitor, '06-selected-map', false);
     if (mode === 'mobile') await visitor.keyboard.press('Escape');
     await visitor.locator('#builder-next').click();
+    assert(await mainNav.isVisible());
     await visitor.locator('[name=name]').fill('오이도에서 보내는 하루');
     await capture(visitor, '07-review');
     await capture(visitor, '07b-review-actions', '#journey-details');
@@ -98,7 +111,7 @@ const viewport = mode === 'desktop' ? { width: 1920, height: 1080 } : { width: 3
     await capture(staff, '12-staff-history');
     await visitor.goto(root + '/feedback/history');
     await visitor.getByRole('link', { name: '피드백 작성·수정', exact: true }).first().click();
-    assert.equal(await visitor.locator('.header-back').getAttribute('href'), new URL(root + '/feedback/history').pathname);
+    assert.equal(await visitor.getByRole('main').getByRole('link', { name: '돌아가기', exact: true }).getAttribute('href'), new URL(root + '/feedback/history').pathname);
     await visitor.locator('[name=rating]').selectOption('5');
     await visitor.locator('[name=comment]').fill('장소 안내를 확인하고 편하게 이용했어요.');
     await capture(visitor, '13-feedback', 'main form');
